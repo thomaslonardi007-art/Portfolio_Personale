@@ -58,11 +58,9 @@ a:hover { color: var(--accent-hover); }
   position: fixed;
   top: 0; left: 0; right: 0;
   height: var(--header-h);
-  background: rgba(255,255,255,0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: #ffffff;
   border-bottom: 1px solid var(--border);
-  z-index: 1000;
+  z-index: 9999;
   transition: box-shadow var(--transition);
 }
 .site-header.scrolled { box-shadow: var(--shadow); }
