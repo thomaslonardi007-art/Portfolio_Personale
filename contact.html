@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Contatti - Thomas, Sistemista e Sviluppatore.">
+  <title>Contatti | Thomas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container nav">
+      <a href="index.html" class="logo">
+        <span class="logo-mark">T</span>
+        Thomas
+      </a>
+      <button class="menu-toggle" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="about.html">Chi sono</a></li>
+        <li><a href="portfolio.html">Portfolio</a></li>
+        <li><a href="contact.html">Contatti</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main>
+    <section class="section" style="padding-top: calc(72px + 60px);">
+      <div class="container">
+        <div class="section-title fade-in">
+          <h2>Contattami</h2>
+          <p>Hai un progetto o una domanda? Scrivimi, ti rispondo al più presto.</p>
+          <div class="line"></div>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-info fade-in">
+            <h3>Parliamo</h3>
+            <p>Sono disponibile per consulenze, progetti freelance e collaborazioni. Raccontami la tua idea e troviamo insieme la soluzione migliore.</p>
+
+            <div class="contact-item">
+              <div class="contact-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M22 6l-10 7L2 6"/></svg>
+              </div>
+              <div>
+                <h4>Email</h4>
+                <p>thomas-lonardi@outlook.com</p>
+              </div>
+            </div>
+            <div class="contact-item">
+              <div class="contact-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </div>
+              <div>
+                <h4>Telefono</h4>
+                <p>+39 366 878 1188</p>
+              </div>
+            </div>
+            <div class="contact-item">
+              <div class="contact-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </div>
+              <div>
+                <h4>Posizione</h4>
+                <p>Legnago, Verona</p>
+              </div>
+            </div>
+            <div style="margin-top:16px;">
+              <a href="CV_Thomas.pdf" download class="btn btn-primary">Scarica il mio CV (PDF)</a>
+            </div>
+          </div>
+
+          <form class="contact-form fade-in" id="contact-form">
+            <div class="form-success">Messaggio inviato con successo! Ti risponderò presto.</div>
+            <div class="form-group">
+              <label for="name">Nome *</label>
+              <input type="text" id="name" name="name" placeholder="Il tuo nome">
+              <div class="form-error">Inserisci il tuo nome.</div>
+            </div>
+            <div class="form-group">
+              <label for="email">Email *</label>
+              <input type="email" id="email" name="email" placeholder="la-tua@email.com">
+              <div class="form-error">Inserisci un'email valida.</div>
+            </div>
+            <div class="form-group">
+              <label for="subject">Oggetto</label>
+              <input type="text" id="subject" name="subject" placeholder="Di cosa si tratta?">
+            </div>
+            <div class="form-group">
+              <label for="message">Messaggio *</label>
+              <textarea id="message" name="message" placeholder="Descrivi il tuo progetto o la tua richiesta..."></textarea>
+              <div class="form-error">Il messaggio deve contenere almeno 10 caratteri.</div>
+            </div>
+            <button type="submit" class="btn btn-dark" style="width:100%; justify-content:center;">Invia messaggio</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <h3>Thomas</h3>
+          <p>Sistemista e Sviluppatore. Soluzioni IT affidabili, scalabili e su misura.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Pagine</h4>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="about.html">Chi sono</a></li>
+            <li><a href="portfolio.html">Portfolio</a></li>
+            <li><a href="contact.html">Contatti</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Contatti</h4>
+          <ul>
+            <li><a href="mailto:thomas-lonardi@outlook.com">thomas-lonardi@outlook.com</a></li>
+            <li><a href="tel:+390000000000">+39 366 878 1188</a></li>
+            <li>Legnago, Verona</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">&copy; 2026 Thomas. Tutti i diritti riservati.</div>
+    </div>
+  </footer>
+
+  <button class="back-to-top" aria-label="Torna su">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 15l-6-6-6 6"/></svg>
+  </button>
+
+  <script src="main.js"></script>
+</body>
+</html>

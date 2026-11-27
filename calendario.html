@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LNX Calendar</title>
+    
+    <!-- FAVICON DINAMICA (SVG inline) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' stop-color='%2300c6ff'/><stop offset='100%' stop-color='%230072ff'/></linearGradient></defs><rect x='10' y='15' width='80' height='75' rx='10' fill='none' stroke='url(%23g)' stroke-width='6'/><line x1='10' y1='35' x2='90' y2='35' stroke='url(%23g)' stroke-width='6'/><line x1='30' y1='10' x2='30' y2='20' stroke='url(%23g)' stroke-width='6'/><line x1='70' y1='10' x2='70' y2='20' stroke='url(%23g)' stroke-width='6'/><circle cx='30' cy='50' r='6' fill='url(%23g)'/><circle cx='50' cy='50' r='6' fill='url(%23g)'/><circle cx='30' cy='65' r='6' fill='url(%23g)'/><circle cx='50' cy='65' r='6' fill='url(%23g)'/><path d='M65 55 Q65 50 70 50 Q75 50 75 55 Q75 60 70 60 L65 60' stroke='url(%23g)' stroke-width='6' fill='none'/><path d='M65 75 L80 75 L80 60' stroke='url(%23g)' stroke-width='6' fill='none'/></svg>">
+    
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* ===== LAYOUT PRINCIPALE ===== */
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        /* ===== HEADER (MODIFICATO PER LOGO) ===== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #59f5f5 0%, #354cd3 100%);
+            border-radius: 15px;
+            color: white;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-logo {
+            width: 50px;
+            height: 50px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+
+        }
+
+        .header h1 span {
+            font-size: 32px;
+        }
+
+        .header-date {
+            font-size: 18px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        /* ===== CONTROLLI ===== */
+        .controls {
+            display: flex;
+            justify-content: center; /* Centra orizzontalmente i bottoni */
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .controls button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+
+            transition: all 0.3s;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 auto; /* Fallback per centrare singolarmente se flex non bastasse */
+        }
+
+        .controls button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .controls button.btn-danger {
+            background: #ff6b6b;
+        }
+
+        .controls button.btn-success {
+            background: #51cf66;
+        }
+
+        .controls button.btn-warning {
+            background: #fcc419;
+            color: #333;
+        }
+
+        /* ===== CALENDARIO GRID ===== */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+
+        .calendar-header {
+            font-weight: 700;
+            text-align: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .calendar-day {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            min-height: 120px;
+            padding: 8px;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .calendar-day:hover {
+            border-color: #667eea;
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+
+        .calendar-day.today {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .calendar-day.other-month {
+            opacity: 0.4;
+        }
+
+        .day-number {
+            font-weight: 700;
+            font-size: 18px;
+            margin-bottom: 5px;
+            color: #495057;
+        }
+
+        .calendar-day.today .day-number {
+            color: #667eea;
+        }
+
+        .day-events {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+
+        .day-events::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .day-events::-webkit-scrollbar-thumb {
+            background: #ced4da;
+            border-radius: 3px;
+        }
+
+        .event-badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .event-badge:hover {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+        }
+
+        .event-badge .event-time {
+            font-weight: 400;
+            opacity: 0.9;
+            font-size: 10px;
+        }
+
+        .event-badge .event-delete {
+            margin-left: auto;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .event-badge .event-delete:hover {
+            background: rgba(255, 255, 255, 0.6);
+            transform: scale(1.2);
+        }
+
+        /* ===== MODALE ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal label {
+            display: block;
+            margin-top: 15px;
+            font-weight: 600;
+            color: #495057;
+            font-size: 14px;
+        }
+
+        .modal input,
+        .modal select,
+        .modal textarea {
+            width: 100%;
+            padding: 10px 12px;
+            margin-top: 5px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .modal input:focus,
+        .modal select:focus,
+        .modal textarea:focus {
+            border-color: #667eea;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .modal textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .modal .form-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal .form-row > * {
+            flex: 1;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: flex-end;
+        }
+
+        .modal-actions button {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .modal-actions .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .modal-actions .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .modal-actions .btn-secondary {
+            background: #e9ecef;
+            color: #495057;
+        }
+
+        .modal-actions .btn-secondary:hover {
+            background: #dee2e6;
+        }
+
+        /* ===== TELEGRAM SECTION ===== */
+        .telegram-section {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px dashed #adb5bd;
+        }
+
+        .telegram-section h3 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            color: #495057;
+        }
+
+        .telegram-input-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .telegram-input-group input {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .telegram-input-group input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .telegram-input-group button {
+            padding: 12px 25px;
+            background: #0088cc;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .telegram-input-group button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 136, 204, 0.4);
+        }
+
+        .telegram-messages {
+            margin-top: 15px;
+            max-height: 150px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .telegram-messages .msg-item {
+            padding: 8px 12px;
+            margin-bottom: 5px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            font-size: 13px;
+        }
+
+        .telegram-messages .msg-item .msg-time {
+            color: #868e96;
+            font-size: 11px;
+        }
+
+        .telegram-messages .msg-item .msg-status {
+            float: right;
+            font-size: 12px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            background: #51cf66;
+            color: white;
+        }
+
+        /* ===== LEGENDA ===== */
+        .legend {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            padding: 10px 0;
+            margin-top: 10px;
+            border-top: 2px solid #e9ecef;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+        }
+
+        .legend-item .color-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 5px;
+        }
+
+        /* ===== STATS ===== */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+            text-align: center;
+        }
+
+        .stat-card .stat-number {
+            font-size: 28px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-card .stat-label {
+            font-size: 13px;
+            color: #868e96;
+            margin-top: 5px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .calendar-grid {
+                gap: 3px;
+            }
+
+            .calendar-day {
+                min-height: 80px;
+                padding: 5px;
+            }
+
+            .day-number {
+                font-size: 14px;
+            }
+
+            .event-badge {
+                font-size: 9px;
+                padding: 1px 5px;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+            
+            .header-logo {
+                width: 40px;
+                height: 40px;
+            }
+
+            .modal {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .calendar-day {
+                min-height: 60px;
+            }
+
+            .day-events {
+                max-height: 40px;
+            }
+
+            .event-badge {
+                font-size: 8px;
+                padding: 1px 4px;
+            }
+
+            .controls button {
+                font-size: 12px;
+                padding: 8px 12px;
+            }
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- HEADER (MODIFICATO) -->
+        <div class="header">
+            <div class="header-brand">
+                <img src="logo.png" style="width: 10%; height: auto; border-radius: 100%; ">
+                <h1>
+                    LNX Calendar
+                </h1>
+                <div class="header-date" id="currentDate"></div>
+            </div>
+            
+        </div>
+
+        <!-- STATS -->
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalEvents">0</div>
+                <div class="stat-label">Eventi totali</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="todayEvents">0</div>
+                <div class="stat-label">Eventi oggi</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="weekEvents">0</div>
+                <div class="stat-label">Questa settimana</div>
+            </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="controls">
+            <button onclick="showAddEventModal()" class="btn-success">
+                Nuovo Evento
+            </button>
+            <button onclick="changeMonth(-1)">◀ Mese Precedente</button>
+            <button onclick="changeMonth(1)">Mese Successivo ▶</button>
+            <button onclick="goToToday()" class="btn-warning">Oggi</button>
+            <button onclick="exportEvents()" class="btn-primary">📤 Esporta</button>
+            <button onclick="importEvents()" class="btn-primary">📥 Importa</button>
+            <button onclick="clearAllEvents()" class="btn-danger">🗑️ Cancella tutto</button>
+        </div>
+
+        <!-- CALENDARIO -->
+        <div class="calendar-grid" id="calendarGrid"></div>
+
+        <!-- LEGENDA -->
+        <div class="legend" id="legend">
+            <div class="legend-item">
+                <div class="color-box" style="background:#667eea;"></div>
+                <span>Famiglia</span>
+            </div>
+            <div class="legend-item">
+                <div class="color-box" style="background:#ff6b6b;"></div>
+                <span>Scuola</span>
+            </div>
+            <div class="legend-item">
+                <div class="color-box" style="background:#51cf66;"></div>
+                <span>Medico</span>
+            </div>
+            <div class="legend-item">
+                <div class="color-box" style="background:#fcc419;"></div>
+                <span>Sport</span>
+            </div>
+            <div class="legend-item">
+                <div class="color-box" style="background:#ff922b;"></div>
+                <span>Condominio</span>
+            </div>
+            <div class="legend-item">
+                <div class="color-box" style="background:#cc5de8;"></div>
+                <span>Altro</span>
+            </div>
+        </div>
+
+        <!-- TELEGRAM SECTION -->
+        <div class="telegram-section">
+            <h3>📱 Integrazione Telegram</h3>
+            <p style="color:#868e96; margin-bottom:10px; font-size:14px;">
+                Inserisci un messaggio come se arrivasse da WhatsApp/Telegram e l'AI lo parserà automaticamente
+            </p>
+            <div class="telegram-input-group">
+                <input 
+                    type="text" 
+                    id="telegramInput" 
+                    placeholder="Es: 'Domani sciopero dei mezzi, scuola chiusa'"
+                    onkeypress="if(event.key==='Enter') processTelegramMessage()"
+                >
+                <button onclick="processTelegramMessage()">
+                    🤖 Parser AI
+                </button>
+                <button onclick="processTelegramMessageAdvanced()" style="background:#764ba2;">
+                    🧠 Parser Avanzato
+                </button>
+            </div>
+            <div class="telegram-messages" id="telegramMessages">
+                <div style="color:#868e96; text-align:center; padding:20px; font-size:13px;">
+                    I messaggi parsati appariranno qui
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE EVENTO -->
+    <div class="modal-overlay" id="eventModal">
+        <div class="modal">
+            <h2 id="modalTitle">Nuovo Evento</h2>
+            <form id="eventForm" onsubmit="saveEvent(event)">
+                <input type="hidden" id="eventId">
+                
+                <label>Titolo *</label>
+                <input type="text" id="eventTitle" required placeholder="Titolo dell'evento">
+
+                <div class="form-row">
+                    <div>
+                        <label>Data *</label>
+                        <input type="date" id="eventDate" required>
+                    </div>
+                    <div>
+                        <label>Ora</label>
+                        <input type="time" id="eventTime">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div>
+                        <label>Data fine</label>
+                        <input type="date" id="eventEndDate">
+                    </div>
+                    <div>
+                        <label>Ora fine</label>
+                        <input type="time" id="eventEndTime">
+                    </div>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:10px; margin-top:10px;">
+                    <input type="checkbox" id="eventAllDay">
+                    <label for="eventAllDay" style="margin:0; font-weight:400;">Tutto il giorno</label>
+                </div>
+
+                <label>Categoria</label>
+                <select id="eventCategory">
+                    <option value="famiglia">Famiglia</option>
+                    <option value="scuola">Scuola</option>
+                    <option value="medico">Medico</option>
+                    <option value="sport">Sport</option>
+                    <option value="condominio">Condominio</option>
+                    <option value="altro">Altro</option>
+                </select>
+
+                <label>Membro della famiglia</label>
+                <select id="eventMember">
+                    <option value="tutti">Tutti</option>
+                    <option value="mamma">Mamma</option>
+                    <option value="papà">Papà</option>
+                    <option value="figlio1">Figlio 1</option>
+                    <option value="figlia">Figlia</option>
+                </select>
+
+                <label>Descrizione</label>
+                <textarea id="eventDescription" placeholder="Dettagli aggiuntivi..."></textarea>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal()">Annulla</button>
+                    <button type="submit" class="btn-primary">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // DATABASE (LocalStorage)
+        // ============================================================
+
+        const DB_KEY = 'family_calendar_events';
+        const SETTINGS_KEY = 'family_calendar_settings';
+
+        function getEvents() {
+            try {
+                return JSON.parse(localStorage.getItem(DB_KEY)) || [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveEvents(events) {
+            localStorage.setItem(DB_KEY, JSON.stringify(events));
+            renderCalendar();
+            updateStats();
+        }
+
+        function getSettings() {
+            try {
+                return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {};
+            } catch {
+                return {};
+            }
+        }
+
+        function saveSettings(settings) {
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        }
+
+        // ============================================================
+        // STATO
+        // ============================================================
+
+        let currentDate = new Date();
+        let currentMonth = currentDate.getMonth();
+        let currentYear = currentDate.getFullYear();
+
+        // ============================================================
+        // COLORS PER CATEGORIA
+        // ============================================================
+
+        const categoryColors = {
+            'famiglia': '#667eea',
+            'scuola': '#ff6b6b',
+            'medico': '#51cf66',
+            'sport': '#fcc419',
+            'condominio': '#ff922b',
+            'altro': '#cc5de8'
+        };
+
+        const categoryEmojis = {
+            'famiglia': '👨‍👩‍👧‍👦',
+            'scuola': '📚',
+            'medico': '🏥',
+            'sport': '⚽',
+            'condominio': '🏢',
+            'altro': '📌'
+        };
+
+        // ============================================================
+        // RENDER CALENDAR
+        // ============================================================
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const monthNames = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+                'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'
+            ];
+            const dayNames = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+
+            // Header with month/year
+            const headerRow = document.createElement('div');
+            headerRow.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 10px; font-size: 22px; font-weight: 700; color: #667eea;';
+            headerRow.textContent = `${monthNames[currentMonth]} ${currentYear}`;
+            grid.innerHTML = '';
+            grid.appendChild(headerRow);
+
+            // Day names
+            dayNames.forEach(day => {
+                const div = document.createElement('div');
+                div.className = 'calendar-header';
+                div.textContent = day;
+                grid.appendChild(div);
+            });
+
+            // First day of month
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const today = new Date();
+            const todayStr = today.toISOString().split('T')[0];
+
+            // Get events
+            const events = getEvents();
+
+            // Empty cells before first day
+            for (let i = 0; i < firstDay; i++) {
+                const div = document.createElement('div');
+                div.className = 'calendar-day other-month';
+                grid.appendChild(div);
+            }
+
+            // Days of the month
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateObj = new Date(currentYear, currentMonth, day);
+                const dateStr = dateObj.toISOString().split('T')[0];
+                const isToday = dateStr === todayStr;
+
+                const div = document.createElement('div');
+                div.className = `calendar-day${isToday ? ' today' : ''}`;
+                div.dataset.date = dateStr;
+
+                // Day number
+                const numberDiv = document.createElement('div');
+                numberDiv.className = 'day-number';
+                numberDiv.textContent = day;
+                div.appendChild(numberDiv);
+
+                // Events for this day
+                const dayEvents = events.filter(e => e.date === dateStr);
+                const eventsContainer = document.createElement('div');
+                eventsContainer.className = 'day-events';
+
+                dayEvents.forEach(event => {
+                    const badge = document.createElement('div');
+                    const color = categoryColors[event.category] || '#868e96';
+                    badge.className = 'event-badge';
+                    badge.style.background = color;
+                    
+                    const timeStr = event.time ? ` ${event.time}` : '';
+                    const emoji = categoryEmojis[event.category] || '📌';
+                    
+                    badge.innerHTML = `
+                        ${emoji} ${event.title}
+                        ${timeStr ? `<span class="event-time">${timeStr}</span>` : ''}
+                        <span class="event-delete" onclick="event.stopPropagation(); deleteEvent('${event.id}')">✕</span>
+                    `;
+                    
+                    badge.onclick = () => editEvent(event.id);
+                    eventsContainer.appendChild(badge);
+                });
+
+                div.appendChild(eventsContainer);
+
+                // Click to add event on this day
+                div.onclick = () => showAddEventModal(dateStr);
+
+                grid.appendChild(div);
+            }
+
+            // Update header date
+            document.getElementById('currentDate').textContent = 
+                `${dayNames[today.getDay()]} ${today.getDate()} ${monthNames[today.getMonth()]} ${today.getFullYear()}`;
+        }
+
+        // ============================================================
+        // STATS
+        // ============================================================
+
+        function updateStats() {
+            const events = getEvents();
+            const today = new Date().toISOString().split('T')[0];
+            const weekStart = new Date();
+            weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekEnd.getDate() + 6);
+            const weekStartStr = weekStart.toISOString().split('T')[0];
+            const weekEndStr = weekEnd.toISOString().split('T')[0];
+
+            document.getElementById('totalEvents').textContent = events.length;
+            document.getElementById('todayEvents').textContent = events.filter(e => e.date === today).length;
+            document.getElementById('weekEvents').textContent = 
+                events.filter(e => e.date >= weekStartStr && e.date <= weekEndStr).length;
+        }
+
+        // ============================================================
+        // NAVIGATION
+        // ============================================================
+
+        function changeMonth(delta) {
+            currentMonth += delta;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            } else if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            renderCalendar();
+        }
+
+        function goToToday() {
+            const today = new Date();
+            currentMonth = today.getMonth();
+            currentYear = today.getFullYear();
+            renderCalendar();
+        }
+
+        // ============================================================
+        // MODAL
+        // ============================================================
+
+        function showAddEventModal(date = null) {
+            document.getElementById('modalTitle').textContent = 'Nuovo Evento';
+            document.getElementById('eventId').value = '';
+            document.getElementById('eventForm').reset();
+            
+            if (date) {
+                document.getElementById('eventDate').value = date;
+            } else {
+                document.getElementById('eventDate').value = new Date().toISOString().split('T')[0];
+            }
+            
+            document.getElementById('eventAllDay').checked = false;
+            document.getElementById('eventModal').classList.add('active');
+        }
+
+        function editEvent(eventId) {
+            const events = getEvents();
+            const event = events.find(e => e.id === eventId);
+            if (!event) return;
+
+            document.getElementById('modalTitle').textContent = '✏️ Modifica Evento';
+            document.getElementById('eventId').value = event.id;
+            document.getElementById('eventTitle').value = event.title;
+            document.getElementById('eventDate').value = event.date;
+            document.getElementById('eventTime').value = event.time || '';
+            document.getElementById('eventEndDate').value = event.endDate || '';
+            document.getElementById('eventEndTime').value = event.endTime || '';
+            document.getElementById('eventAllDay').checked = event.allDay || false;
+            document.getElementById('eventCategory').value = event.category || 'altro';
+            document.getElementById('eventMember').value = event.member || 'tutti';
+            document.getElementById('eventDescription').value = event.description || '';
+            
+            document.getElementById('eventModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('eventModal').classList.remove('active');
+        }
+
+        function saveEvent(e) {
+            e.preventDefault();
+            
+            const eventId = document.getElementById('eventId').value;
+            const eventData = {
+                id: eventId || Date.now().toString(),
+                title: document.getElementById('eventTitle').value,
+                date: document.getElementById('eventDate').value,
+                time: document.getElementById('eventTime').value,
+                endDate: document.getElementById('eventEndDate').value,
+                endTime: document.getElementById('eventEndTime').value,
+                allDay: document.getElementById('eventAllDay').checked,
+                category: document.getElementById('eventCategory').value,
+                member: document.getElementById('eventMember').value,
+                description: document.getElementById('eventDescription').value
+            };
+
+            const events = getEvents();
+            const index = events.findIndex(e => e.id === eventId);
+            
+            if (index !== -1) {
+                events[index] = eventData;
+            } else {
+                events.push(eventData);
+            }
+
+            saveEvents(events);
+            closeModal();
+        }
+
+        function deleteEvent(eventId) {
+            if (!confirm('Vuoi davvero eliminare questo evento?')) return;
+            
+            const events = getEvents();
+            const updatedEvents = events.filter(e => e.id !== eventId);
+            saveEvents(updatedEvents);
+        }
+
+        // ============================================================
+        // EXPORT / IMPORT
+        // ============================================================
+
+        function exportEvents() {
+            const events = getEvents();
+            const dataStr = JSON.stringify(events, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `calendar_export_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importEvents() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const importedEvents = JSON.parse(event.target.result);
+                        if (Array.isArray(importedEvents)) {
+                            saveEvents(importedEvents);
+                            alert('Eventi importati con successo!');
+                        } else {
+                            alert('Formato file non valido.');
+                        }
+                    } catch {
+                        alert('Errore nella lettura del file.');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+
+        function clearAllEvents() {
+            if (!confirm('ATTENZIONE: Questa azione eliminerà TUTTI gli eventi. Vuoi continuare?')) return;
+            
+            localStorage.removeItem(DB_KEY);
+            renderCalendar();
+            updateStats();
+            alert('Tutti gli eventi sono stati eliminati.');
+        }
+
+        // ============================================================
+        // TELEGRAM PARSER
+        // ============================================================
+
+        function processTelegramMessage() {
+            const input = document.getElementById('telegramInput').value.trim();
+            if (!input) return;
+
+            // Regex per cercare date comuni
+            const dateRegex = /(\d{1,2})\/(\d{1,2})\/(\d{2,4})|domani|oggi|dopodomani/gi;
+            let dateMatch = input.match(dateRegex);
+            let eventDate = new Date().toISOString().split('T')[0];
+            
+            if (dateMatch) {
+                if (dateMatch[0].toLowerCase() === 'domani') {
+                    const d = new Date();
+                    d.setDate(d.getDate() + 1);
+                    eventDate = d.toISOString().split('T')[0];
+                } else if (dateMatch[0].toLowerCase() === 'dopodomani') {
+                    const d = new Date();
+                    d.setDate(d.getDate() + 2);
+                    eventDate = d.toISOString().split('T')[0];
+                } else if (dateMatch[0].toLowerCase() === 'oggi') {
+                    eventDate = new Date().toISOString().split('T')[0];
+                } else {
+                    const parts = dateMatch[0].split('/');
+                    if (parts.length === 3) {
+                        const day = parseInt(parts[0]);
+                        const month = parseInt(parts[1]) - 1;
+                        const year = parseInt(parts[2].length === 2 ? '20' + parts[2] : parts[2]);
+                        const dateObj = new Date(year, month, day);
+                        eventDate = dateObj.toISOString().split('T')[0];
+                    }
+                }
+            }
+
+            // Cerca categoria
+            let category = 'altro';
+            if (input.toLowerCase().includes('medico') || input.toLowerCase().includes('dottore')) category = 'medico';
+            else if (input.toLowerCase().includes('scuola') || input.toLowerCase().includes('esame')) category = 'scuola';
+            else if (input.toLowerCase().includes('sport') || input.toLowerCase().includes('palestra')) category = 'sport';
+            else if (input.toLowerCase().includes('famiglia') || input.toLowerCase().includes('cena')) category = 'famiglia';
+            else if (input.toLowerCase().includes('condominio') || input.toLowerCase().includes('riunione')) category = 'condominio';
+
+            // Crea evento
+            const event = {
+                id: Date.now().toString(),
+                title: input.replace(dateRegex, '').replace(/^[\s,]+|[\s,]+$/g, '') || input,
+                date: eventDate,
+                time: '',
+                endDate: '',
+                endTime: '',
+                allDay: true,
+                category: category,
+                member: 'tutti',
+                description: ''
+            };
+
+            const events = getEvents();
+            events.push(event);
+            saveEvents(events);
+
+            // Mostra messaggio
+            const messages = document.getElementById('telegramMessages');
+            messages.innerHTML = `
+                <div class="msg-item">
+                    <span class="msg-status">✅ Parsato</span>
+                    <strong>${event.title}</strong><br>
+                    📅 ${event.date}<br>
+                    <span class="msg-time">${new Date().toLocaleTimeString()}</span>
+                </div>
+            ` + messages.innerHTML;
+
+            document.getElementById('telegramInput').value = '';
+        }
+
+        function processTelegramMessageAdvanced() {
+            const input = document.getElementById('telegramInput').value.trim();
+            if (!input) return;
+            
+            // Versione avanzata con più logica (es. riconoscimento orari)
+            const timeRegex = /(\d{1,2}):(\d{2})|alle\s+(\d{1,2})/gi;
+            let timeMatch = input.match(timeRegex);
+            let eventTime = '';
+            
+            if (timeMatch) {
+                if (timeMatch[0].includes(':')) {
+                    eventTime = timeMatch[0];
+                } else {
+                    const hour = timeMatch[0].replace('alle ', '');
+                    eventTime = hour + ':00';
+                }
+            }
+
+            // Crea evento
+            const event = {
+                id: Date.now().toString(),
+                title: input,
+                date: new Date().toISOString().split('T')[0],
+                time: eventTime,
+                endDate: '',
+                endTime: '',
+                allDay: !eventTime,
+                category: 'altro',
+                member: 'tutti',
+                description: 'Creato dal parser avanzato'
+            };
+
+            const events = getEvents();
+            events.push(event);
+            saveEvents(events);
+
+            const messages = document.getElementById('telegramMessages');
+            messages.innerHTML = `
+                <div class="msg-item">
+                    <span class="msg-status">🤖 Avanzato</span>
+                    <strong>${event.title}</strong><br>
+                    📅 ${event.date} ${event.time ? '🕐 ' + event.time : ''}<br>
+                    <span class="msg-time">${new Date().toLocaleTimeString()}</span>
+                </div>
+            ` + messages.innerHTML;
+
+            document.getElementById('telegramInput').value = '';
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+
+        renderCalendar();
+        updateStats();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generatore di Fatture</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+  :root{
+    --ink:#16233D;
+    --ink-soft:#3C4A63;
+    --paper:#FEFDFB;
+    --canvas:#EDF0EA;
+    --panel:#F6F7F3;
+    --accent:#2F6F4E;
+    --accent-dark:#204A34;
+    --accent-soft:#E3EDE6;
+    --line:#D8DED2;
+    --line-strong:#B9C2B0;
+    --muted:#6B7280;
+    --error:#B3432B;
+    --error-soft:#F7E4DD;
+    --radius:5px;
+    --font-display:'Fraunces', Georgia, serif;
+    --font-body:'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono:'IBM Plex Mono', 'SFMono-Regular', Menlo, monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--canvas);
+    color:var(--ink);
+    font-family:var(--font-body);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:var(--font-display);margin:0;}
+
+  a{color:var(--accent-dark);}
+
+  :focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+
+  button{font-family:var(--font-body);cursor:pointer;}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    position:sticky;top:0;z-index:20;
+    background:var(--ink);
+    color:#F4F6F2;
+    padding:14px 24px;
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;
+  }
+  .toolbar .brand{
+    display:flex;align-items:baseline;gap:10px;
+  }
+  .toolbar .brand h1{font-size:1.2rem;font-weight:600;letter-spacing:.2px;}
+  .toolbar .brand span{
+    font-family:var(--font-mono);font-size:.72rem;color:#AEB9C4;
+    letter-spacing:.06em;text-transform:uppercase;
+  }
+  .toolbar .actions{display:flex;gap:10px;flex-wrap:wrap;}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;
+    border-radius:var(--radius);
+    padding:9px 16px;
+    font-size:.86rem;font-weight:600;
+    border:1px solid transparent;
+    transition:background .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn svg{width:15px;height:15px;flex:none;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:var(--accent-dark);}
+  .btn-primary:disabled{background:#5C7A6C;cursor:progress;}
+  .btn-outline{background:transparent;color:#F4F6F2;border-color:#4C5A6E;}
+  .btn-outline:hover{border-color:#8593A5;background:rgba(255,255,255,.05);}
+  .btn-ghost{background:transparent;color:#AEB9C4;font-weight:500;padding:9px 10px;}
+  .btn-ghost:hover{color:#F4F6F2;text-decoration:underline;}
+  
+  /* Stile per il bottone XML */
+  .btn-xml{
+    background:#fff;
+    color:var(--ink);
+    border:1px solid var(--line-strong);
+  }
+  .btn-xml:hover{
+    border-color:var(--accent);
+    color:var(--accent-dark);
+  }
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    max-width:860px;
+    margin:0 auto;
+    padding:28px 24px 80px;
+  }
+
+  /* ---------- Form panel ---------- */
+  .form-panel{
+    width:100%;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:8px 22px 22px;
+    margin-bottom:40px; 
+  }
+  fieldset.section{
+    border:0;
+    border-top:1px solid var(--line);
+    margin:0;
+    padding:20px 0;
+  }
+  fieldset.section:first-of-type{border-top:0;}
+  legend{
+    font-family:var(--font-mono);
+    font-size:.82rem;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    color:var(--accent-dark);
+    padding:0;margin-bottom:14px;
+    display:flex;align-items:center;gap:8px;
+  }
+
+  .field-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .field-row.cols-3{grid-template-columns:1fr 70px 90px;}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px;}
+  .field label{
+    font-size:.76rem;font-weight:600;color:var(--ink-soft);
+  }
+  .field label .opt{color:var(--muted);font-weight:400;}
+
+  .field-hint{
+    font-size:.72rem;color:var(--muted);margin-top:4px;display:block;
+  }
+  .field-hint.error{color:var(--error);font-weight:600;}
+  .link-btn{
+    background:none;border:0;padding:0;margin-top:3px;
+    font-size:.72rem;color:var(--muted);text-decoration:underline;
+    cursor:pointer;display:inline-block;
+  }
+  .link-btn:hover{color:var(--ink-soft);}
+
+  input[type=text],
+  input[type=date],
+  input[type=email],
+  input[type=number],
+  select,
+  textarea{
+    font-family:var(--font-body);
+    font-size:.9rem;
+    color:var(--ink);
+    background:#fff;
+    border:1px solid var(--line-strong);
+    border-radius:4px;
+    padding:8px 10px;
+    width:100%;
+  }
+  textarea{resize:vertical;min-height:64px;}
+  input:focus,select:focus,textarea:focus{
+    border-color:var(--accent);
+  }
+
+  .radio-group{display:flex;gap:16px;margin-bottom:12px;}
+  .radio-group label{
+    display:flex;align-items:center;gap:6px;
+    font-size:.86rem;font-weight:500;color:var(--ink-soft);
+  }
+
+  .checkbox-line{
+    display:flex;align-items:flex-start;gap:8px;
+    font-size:.86rem;color:var(--ink-soft);
+  }
+  .checkbox-line input{margin-top:3px;}
+
+  /* items table (form) */
+  .table-scroll{overflow-x:auto;margin:0 0 10px;padding-bottom:2px;}
+  table.items-edit{width:100%;min-width:600px;border-collapse:collapse;margin-bottom:0;}
+  table.items-edit th{
+    font-family:var(--font-mono);font-size:.65rem;text-transform:uppercase;
+    letter-spacing:.06em;color:var(--muted);text-align:left;
+    padding:0 4px 6px;font-weight:600;
+  }
+  table.items-edit td{padding:3px 4px;vertical-align:top;}
+  table.items-edit input, table.items-edit select{padding:6px 8px;font-size:.84rem;}
+  .col-qty input{width:56px;}
+  .col-price input{width:78px;}
+  .col-vat select{width:72px;}
+  .col-sconto .sconto-group{display:flex;gap:4px;}
+  .col-sconto input{width:56px;}
+  .col-sconto select{width:52px;padding:6px 3px;}
+  .col-importo{
+    font-family:var(--font-mono);font-size:.82rem;
+    padding-top:9px;white-space:nowrap;color:var(--ink-soft);
+  }
+  .col-remove{width:28px;}
+  .btn-remove-row{
+    background:transparent;border:1px solid var(--line-strong);
+    color:var(--error);border-radius:4px;
+    width:26px;height:30px;font-size:.8rem;line-height:1;
+  }
+  .btn-remove-row:hover{background:var(--error-soft);}
+
+  .btn-add-row{
+    background:transparent;border:1px dashed var(--line-strong);
+    color:var(--accent-dark);font-size:.82rem;font-weight:600;
+    border-radius:4px;padding:7px 12px;width:100%;
+  }
+  .btn-add-row:hover{border-color:var(--accent);background:var(--accent-soft);}
+
+  #formError{
+    display:none;
+    background:var(--error-soft);color:var(--error);
+    border:1px solid #E3B9A9;border-radius:4px;
+    padding:10px 12px;font-size:.84rem;margin:0 0 14px;
+  }
+  #formError.show{display:block;}
+
+  /* ---------- Preview panel ---------- */
+  .preview-shell{
+    display:block;
+    width:100%;
+  }
+  
+  .invoice-sheet{
+    background:var(--paper);
+    width:100%;
+    padding:48px 52px;
+    border-radius:2px;
+    box-shadow:0 24px 48px -28px rgba(22,35,61,.35), 0 2px 6px rgba(22,35,61,.06);
+  }
+
+  .inv-header{
+    display:flex;justify-content:space-between;gap:24px;
+    align-items:flex-start;flex-wrap:wrap;
+  }
+  .inv-azienda h2{font-size:1.3rem;font-weight:600;color:var(--ink);}
+  .inv-azienda .meta{font-size:.8rem;color:var(--ink-soft);margin-top:6px;line-height:1.6;}
+  .inv-azienda .meta .fiscal{font-family:var(--font-mono);font-size:.76rem;color:var(--muted);margin-top:4px;}
+
+  .inv-doc{text-align:right;}
+  .inv-doc .eyebrow{
+    font-family:var(--font-mono);font-size:.72rem;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--accent-dark);
+  }
+  .inv-doc .numero{
+    font-family:var(--font-display);font-size:1.5rem;font-weight:600;
+    color:var(--ink);margin-top:2px;
+  }
+  .inv-doc .date-line{font-family:var(--font-mono);font-size:.78rem;color:var(--ink-soft);margin-top:8px;}
+  .inv-doc .date-line b{color:var(--ink);font-weight:600;}
+
+  .divider-rule{
+    height:0;border-top:1.4px solid var(--ink);
+    box-shadow:0 3px 0 0 var(--ink);
+    margin:26px 0 22px;
+  }
+
+  .inv-client{
+    border:1px solid var(--line);border-radius:4px;
+    padding:14px 16px;margin-bottom:26px;background:#FCFBF7;
+  }
+  .inv-client .eyebrow{
+    font-family:var(--font-mono);font-size:.68rem;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:6px;
+  }
+  .inv-client .name{font-weight:600;font-size:1rem;color:var(--ink);}
+  .inv-client .addr{font-size:.85rem;color:var(--ink-soft);margin-top:3px;}
+  .inv-client .fiscal{font-family:var(--font-mono);font-size:.76rem;color:var(--muted);margin-top:5px;}
+  .inv-client .placeholder{font-style:italic;color:var(--muted);}
+
+  table.inv-items{width:100%;border-collapse:collapse;margin-bottom:6px;}
+  table.inv-items thead th{
+    text-align:left;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--ink-soft);font-weight:600;
+    border-bottom:1.4px solid var(--ink);padding:0 6px 8px;
+  }
+  table.inv-items td{
+    padding:9px 6px;border-bottom:1px solid var(--line);
+    font-size:.86rem;vertical-align:top;
+  }
+  table.inv-items td.num{font-family:var(--font-mono);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  table.inv-items th.num{text-align:right;}
+  table.inv-items .desc-empty{color:var(--muted);font-style:italic;}
+
+  .inv-summary{display:flex;justify-content:flex-end;margin-top:14px;}
+  .inv-summary table{border-collapse:collapse;min-width:260px;}
+  .inv-summary td{
+    font-family:var(--font-mono);font-size:.82rem;
+    padding:4px 0 4px 18px;text-align:right;color:var(--ink-soft);
+  }
+  .inv-summary td.label{text-align:left;color:var(--muted);font-family:var(--font-body);font-size:.82rem;padding-left:0;}
+  .inv-summary tr.tot td{
+    border-top:1.4px solid var(--ink);
+    padding-top:10px;font-size:1.02rem;font-weight:600;color:var(--ink);
+  }
+  .inv-summary tr.tot td.label{font-family:var(--font-display);font-weight:600;font-size:.95rem;}
+
+  .inv-riepilogo-iva{margin-top:22px;}
+  .inv-riepilogo-iva .eyebrow{
+    font-family:var(--font-mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:6px;
+  }
+  .inv-riepilogo-iva table{width:100%;border-collapse:collapse;font-size:.8rem;}
+  .inv-riepilogo-iva th{
+    text-align:right;font-weight:600;color:var(--muted);font-size:.68rem;
+    text-transform:uppercase;letter-spacing:.04em;padding:4px 6px;border-bottom:1px solid var(--line);
+  }
+  .inv-riepilogo-iva th:first-child{text-align:left;}
+  .inv-riepilogo-iva td{
+    text-align:right;padding:5px 6px;font-family:var(--font-mono);
+    border-bottom:1px solid var(--line);color:var(--ink-soft);
+  }
+  .inv-riepilogo-iva td:first-child{text-align:left;font-family:var(--font-body);color:var(--ink);}
+
+  .inv-footer-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:24px;
+    margin-top:30px;padding-top:20px;border-top:1px solid var(--line);
+  }
+  .inv-footer-grid .block .eyebrow{
+    font-family:var(--font-mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:6px;
+  }
+  .inv-footer-grid .block .row{font-size:.82rem;color:var(--ink-soft);margin-bottom:3px;}
+  .inv-footer-grid .block .row b{color:var(--ink);font-weight:600;}
+  .inv-footer-grid .block .row .mono{font-family:var(--font-mono);}
+
+  .inv-note{
+    margin-top:22px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:.8rem;color:var(--ink-soft);font-style:italic;white-space:pre-wrap;
+  }
+
+  .inv-bottom-foot{
+    margin-top:34px;display:flex;justify-content:space-between;
+    font-family:var(--font-mono);font-size:.66rem;color:var(--muted);
+  }
+
+  footer.hint{
+    max-width:860px;margin:0 auto;padding:0 24px 40px;
+    color:var(--ink-soft);font-size:.8rem;text-align: center;
+  }
+  
+  /* Stile per la sezione SDI */
+  .sdi-group{
+    border:1px dashed var(--line-strong);
+    border-radius:4px;
+    padding:10px;
+    background:#FCFBF7;
+    margin-bottom:14px;
+  }
+
+  /* ---------- Print ---------- */
+  @media print{
+    body *{visibility:hidden;}
+    #anteprimaFattura, #anteprimaFattura *{visibility:visible;}
+    #anteprimaFattura{
+      position:absolute;top:0;left:0;width:100%;
+      box-shadow:none;margin:0;padding:16mm;max-width:none;
+    }
+    .toolbar,.form-panel,footer.hint{display:none !important;}
+    @page{size:A4;margin:0;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+
+  @media (max-width:600px){
+    .invoice-sheet{padding:28px 20px;}
+    .field-row{grid-template-columns:1fr;}
+    .field-row.cols-3{grid-template-columns:1fr;}
+    .inv-footer-grid{grid-template-columns:1fr;}
+    .toolbar{padding:12px 16px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="brand">
+    <h1>Generatore di Fatture</h1>
+    <span>documento stampabile</span>
+  </div>
+  <div class="actions">
+    <button type="button" id="btnReset" class="btn btn-ghost">Svuota Documento</button>
+    <button type="button" id="btnStampa" class="btn btn-outline">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
+      Stampa
+    </button>
+    <button type="button" id="btnXml" class="btn btn-xml">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+      Genera XML
+    </button>
+    <button type="button" id="btnPdf" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      Genera PDF
+    </button>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- ============ FORM ============ -->
+  <div class="form-panel">
+    <div id="formError" role="alert"></div>
+
+    <form id="invoiceForm" novalidate>
+
+      <fieldset class="section">
+        <legend>Cliente</legend>
+
+        <div class="field">
+          <label for="nomeCliente">Ragione sociale / Nome e cognome</label>
+          <input type="text" id="nomeCliente" placeholder="Es. Mario Rossi S.r.l.">
+        </div>
+
+        <div class="field">
+          <label for="indirizzoCliente">Indirizzo <span class="opt">(opz.)</span></label>
+          <input type="text" id="indirizzoCliente" placeholder="Via, numero civico">
+        </div>
+
+        <div class="field-row cols-3">
+          <div class="field">
+            <label for="cittaCliente">Città</label>
+            <input type="text" id="cittaCliente">
+          </div>
+          <div class="field">
+            <label for="capCliente">CAP</label>
+            <input type="text" id="capCliente" maxlength="5">
+          </div>
+          <div class="field">
+            <label for="provinciaCliente">Prov.</label>
+            <input type="text" id="provinciaCliente" maxlength="2" style="text-transform:uppercase;">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="pivaCliente">Partita IVA <span class="opt">(opz.)</span></label>
+            <input type="text" id="pivaCliente">
+          </div>
+          <div class="field">
+            <label for="cfCliente">Codice fiscale <span class="opt">(opz.)</span></label>
+            <input type="text" id="cfCliente">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="emailCliente">Email <span class="opt">(opz.)</span></label>
+            <input type="email" id="emailCliente">
+          </div>
+          <div class="field">
+            <label for="pecCliente">PEC / SDI <span class="opt">(opz.)</span></label>
+            <input type="text" id="pecCliente">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="section">
+        <legend>Dati fattura</legend>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="numeroFattura">Numero fattura</label>
+            <input type="number" id="numeroFattura" min="1" step="1" inputmode="numeric">
+            <span class="field-hint" id="numeroHint"></span>
+            <button type="button" id="resetNumerazioneBtn" class="link-btn">Reimposta numerazione</button>
+          </div>
+          <div class="field">
+            <label for="dataFattura">Data emissione</label>
+            <input type="date" id="dataFattura">
+          </div>
+        </div>
+
+        <!-- Nuovo blocco per fatturazione elettronica -->
+        <div class="sdi-group">
+          <legend>Fatturazione Elettronica (SDI)</legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="codiceDestinatario">Codice Destinatario (7 caratteri)</label>
+              <input type="text" id="codiceDestinatario" maxlength="7" placeholder="Es. M5UXCR1 o 0000000 per PEC">
+            </div>
+            <div class="field">
+              <label for="tipoCliente">Tipo Cliente (per esenzione)</label>
+              <select id="tipoCliente">
+                <option value="privato">Privato / Non Titolare di P.IVA</option>
+                <option value="azienda">Azienda / Titolare di P.IVA</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="dataScadenza">Scadenza pagamento <span class="opt">(opz.)</span></label>
+            <input type="date" id="dataScadenza">
+          </div>
+          <div class="field">
+            <label for="modalitaPagamento">Modalità di pagamento</label>
+            <select id="modalitaPagamento">
+              <option>Bonifico bancario</option>
+              <option>Contanti</option>
+              <option>Assegno</option>
+              <option>Carta di credito/debito</option>
+              <option>Altro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="condizioniPagamento">Condizioni di pagamento <span class="opt">(opz.)</span></label>
+          <input type="text" id="condizioniPagamento" placeholder="Es. 30 giorni data fattura">
+        </div>
+      </fieldset>
+
+      <fieldset class="section">
+        <legend>Articoli / Servizi</legend>
+
+        <div class="table-scroll">
+          <table class="items-edit">
+            <thead>
+              <tr>
+                <th style="width:auto;">Descrizione</th>
+                <th class="col-qty">Qtà</th>
+                <th class="col-price">Prezzo €</th>
+                <th class="col-sconto">Sconto</th>
+                <th class="col-vat">IVA</th>
+                <th>Importo</th>
+                <th class="col-remove"></th>
+              </tr>
+            </thead>
+            <tbody id="itemsBody"></tbody>
+          </table>
+        </div>
+
+        <button type="button" id="addRowBtn" class="btn-add-row">+ Aggiungi riga</button>
+      </fieldset>
+
+      <fieldset class="section">
+        <legend>Opzioni</legend>
+        <label class="checkbox-line">
+          <input type="checkbox" id="applicaBollo">
+          Applica marca da bollo (€ 2,00) — per fatture senza IVA oltre € 77,47
+        </label>
+      </fieldset>
+
+      <fieldset class="section">
+        <legend>Note</legend>
+        <div class="field">
+          <label for="noteFattura">Note aggiuntive <span class="opt">(opz.)</span></label>
+          <textarea id="noteFattura" placeholder="Es. causale di esenzione IVA, riferimenti ordine, ringraziamenti..."></textarea>
+        </div>
+      </fieldset>
+
+    </form>
+  </div>
+
+  <!-- ============ ANTEPRIMA ============ -->
+  <div class="preview-shell">
+    <div class="invoice-sheet" id="anteprimaFattura">
+      <!-- generato via JS -->
+    </div>
+  </div>
+
+</div>
+
+<footer class="hint">
+Il seguente software è stato sviluppato da LNX Technologies <br> Contatti -- Telefono: 366-878-1188 -- E-mail: info.lnxtechnologies@gmail.com -- Anche su tutti i social media
+</footer>
+
+<script>
+/* =========================================================================
+   DATI AZIENDALI — MODIFICA QUI I TUOI DATI
+   ========================================================================= */
+const AZIENDA = {
+  ragioneSociale : "LNX Technologies",
+  indirizzo      : "Verona",
+  cap            : "",
+  citta          : "",
+  provincia      : "VR",
+  piva           : "",
+  codiceFiscale  : "",
+  telefono       : "+39 366 878 1188",
+  email          : "info.lnxtechnologies@gmail.com",
+  pec            : "",
+  sdi            : "",
+  iban           : "IE50 SUMU 9903 6512 3589 81",
+  banca          : "Sum-Up",
+  altro          : ""   // es. "Capitale sociale € 10.000 i.v. — REA RM-123456" (lasciare vuoto per non mostrare)
+};
+/* ========================================================================= */
+
+const els = {
+  itemsBody: document.getElementById('itemsBody'),
+  addRowBtn: document.getElementById('addRowBtn'),
+  form: document.getElementById('invoiceForm'),
+  preview: document.getElementById('anteprimaFattura'),
+  formError: document.getElementById('formError'),
+  btnPdf: document.getElementById('btnPdf'),
+  btnStampa: document.getElementById('btnStampa'),
+  btnXml: document.getElementById('btnXml'),
+  btnReset: document.getElementById('btnReset'),
+};
+
+const moneyFmt = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
+function formatMoney(n){ return moneyFmt.format(Number(n) || 0); }
+
+function formatDataIt(iso){
+  if(!iso) return null;
+  const parts = iso.split('-');
+  if(parts.length !== 3) return null;
+  const [y,m,d] = parts;
+  return `${d}/${m}/${y}`;
+}
+
+function escapeHtml(str){
+  return String(str ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function escapeXml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+
+/* ---------------- Righe articoli ---------------- */
+let rowCounter = 0;
+
+function creaRiga(){
+  rowCounter++;
+  const tr = document.createElement('tr');
+  tr.dataset.rowId = rowCounter;
+  tr.innerHTML = `
+    <td><input type="text" class="riga-desc" placeholder="Descrizione servizio/prodotto"></td>
+    <td class="col-qty"><input type="number" class="riga-qty" value="1" min="0" step="1"></td>
+    <td class="col-price"><input type="number" class="riga-price" value="0" min="0" step="0.01"></td>
+    <td class="col-sconto">
+      <div class="sconto-group">
+        <input type="number" class="riga-sconto-val" value="0" min="0" step="0.01" aria-label="Valore sconto">
+        <select class="riga-sconto-tipo" aria-label="Tipo sconto">
+          <option value="pct" selected>%</option>
+          <option value="fix">€</option>
+        </select>
+      </div>
+    </td>
+    <td class="col-vat">
+      <select class="riga-vat">
+        <option value="22" selected>22%</option>
+        <option value="10">10%</option>
+        <option value="4">4%</option>
+        <option value="0">0%</option>
+      </select>
+    </td>
+    <td class="col-importo">€ 0,00</td>
+    <td class="col-remove"><button type="button" class="btn-remove-row" aria-label="Rimuovi riga">✕</button></td>
+  `;
+  return tr;
+}
+
+function aggiungiRiga(){
+  els.itemsBody.appendChild(creaRiga());
+  aggiornaTutto();
+}
+
+function leggiRighe(){
+  return Array.from(els.itemsBody.querySelectorAll('tr')).map(tr => ({
+    desc:  tr.querySelector('.riga-desc').value.trim(),
+    qty:   parseFloat(tr.querySelector('.riga-qty').value) || 0,
+    price: parseFloat(tr.querySelector('.riga-price').value) || 0,
+    scontoVal:  parseFloat(tr.querySelector('.riga-sconto-val').value) || 0,
+    scontoTipo: tr.querySelector('.riga-sconto-tipo').value,
+    vat:   parseFloat(tr.querySelector('.riga-vat').value) || 0,
+  }));
+}
+
+function calcolaImportoRiga(r){
+  const lordo = r.qty * r.price;
+  let scontoAmount = 0;
+  if(r.scontoTipo === 'fix'){
+    scontoAmount = r.scontoVal;
+  } else {
+    scontoAmount = lordo * (Math.min(r.scontoVal, 100) / 100);
+  }
+  scontoAmount = Math.max(0, Math.min(scontoAmount, lordo)); 
+  const netto = lordo - scontoAmount;
+  return { lordo, scontoAmount, netto };
+}
+
+function aggiornaImportiRighe(){
+  els.itemsBody.querySelectorAll('tr').forEach(tr => {
+    const r = {
+      qty:   parseFloat(tr.querySelector('.riga-qty').value) || 0,
+      price: parseFloat(tr.querySelector('.riga-price').value) || 0,
+      scontoVal:  parseFloat(tr.querySelector('.riga-sconto-val').value) || 0,
+      scontoTipo: tr.querySelector('.riga-sconto-tipo').value,
+    };
+    const { netto } = calcolaImportoRiga(r);
+    tr.querySelector('.col-importo').textContent = formatMoney(netto);
+  });
+}
+
+els.itemsBody.addEventListener('click', (e) => {
+  const btn = e.target.closest('.btn-remove-row');
+  if(!btn) return;
+  btn.closest('tr').remove();
+  aggiornaTutto();
+});
+
+els.itemsBody.addEventListener('input', aggiornaTutto);
+els.addRowBtn.addEventListener('click', aggiungiRiga);
+els.form.addEventListener('input', aggiornaTutto);
+els.form.addEventListener('change', aggiornaTutto);
+
+/* ---------------- Calcolo totali ---------------- */
+function calcolaTotali(righe, bolloAttivo){
+  const byRate = {};
+  let imponibileTotale = 0;
+
+  righe.forEach(r => {
+    if(!r.desc && r.qty === 0 && r.price === 0) return;
+    const { netto } = calcolaImportoRiga(r);
+    imponibileTotale += netto;
+    if(!byRate[r.vat]) byRate[r.vat] = { imponibile: 0, imposta: 0 };
+    byRate[r.vat].imponibile += netto;
+    byRate[r.vat].imposta += netto * (r.vat / 100);
+  });
+
+  const ivaTotale = Object.values(byRate).reduce((s,v) => s + v.imposta, 0);
+  const bollo = bolloAttivo ? 2 : 0;
+  const totaleDocumento = imponibileTotale + ivaTotale + bollo;
+
+  return { byRate, imponibileTotale, ivaTotale, bollo, totaleDocumento };
+}
+
+/* ---------------- Render anteprima ---------------- */
+function aggiornaTutto(){
+  aggiornaImportiRighe();
+  aggiornaHintNumero();
+  renderPreview();
+}
+
+function valore(id){ return document.getElementById(id).value.trim(); }
+
+function renderPreview(){
+  const righe = leggiRighe();
+  const bolloAttivo = document.getElementById('applicaBollo').checked;
+  const tot = calcolaTotali(righe, bolloAttivo);
+
+  const nomeCliente = valore('nomeCliente');
+  const indirizzoCliente = valore('indirizzoCliente');
+  const cittaCliente = valore('cittaCliente');
+  const capCliente = valore('capCliente');
+  const provinciaCliente = valore('provinciaCliente');
+  const pivaCliente = valore('pivaCliente');
+  const cfCliente = valore('cfCliente');
+
+  const numeroFattura = valore('numeroFattura') || '—';
+  const dataFattura = formatDataIt(valore('dataFattura'));
+  const dataScadenza = formatDataIt(valore('dataScadenza'));
+  const modalitaPagamento = valore('modalitaPagamento');
+  const condizioniPagamento = valore('condizioniPagamento');
+  const note = valore('noteFattura');
+
+  let clienteHtml;
+  if(nomeCliente || indirizzoCliente || pivaCliente || cfCliente){
+    const indirizzoRiga = [indirizzoCliente, [capCliente, cittaCliente, provinciaCliente].filter(Boolean).join(' ')]
+      .filter(Boolean).join(' — ');
+    clienteHtml = `
+      <div class="name">${escapeHtml(nomeCliente) || '<span class="placeholder">Nome cliente</span>'}</div>
+      ${indirizzoRiga ? `<div class="addr">${escapeHtml(indirizzoRiga)}</div>` : ''}
+      ${(pivaCliente || cfCliente) ? `<div class="fiscal">${pivaCliente ? 'P.IVA ' + escapeHtml(pivaCliente) : ''}${pivaCliente && cfCliente ? ' · ' : ''}${cfCliente ? 'C.F. ' + escapeHtml(cfCliente) : ''}</div>` : ''}
+    `;
+  } else {
+    clienteHtml = `<div class="placeholder">Inserisci i dati del cliente nel modulo in alto</div>`;
+  }
+
+  const righeValide = righe.filter(r => r.desc || r.qty || r.price);
+  const righeHtml = righeValide.length ? righeValide.map(r => {
+    const { scontoAmount, netto } = calcolaImportoRiga(r);
+    const scontoLabel = scontoAmount > 0
+      ? (r.scontoTipo === 'fix' ? formatMoney(r.scontoVal) : `${r.scontoVal}%`)
+      : '—';
+    return `
+    <tr>
+      <td>${escapeHtml(r.desc) || '<span class="desc-empty">Descrizione</span>'}</td>
+      <td class="num">${r.qty}</td>
+      <td class="num">${formatMoney(r.price)}</td>
+      <td class="num">${scontoLabel}</td>
+      <td class="num">${r.vat}%</td>
+      <td class="num">${formatMoney(netto)}</td>
+    </tr>
+  `;
+  }).join('') : `
+    <tr><td colspan="6" class="desc-empty">Aggiungi almeno una voce nel modulo a sinistra</td></tr>
+  `;
+
+  const aliquote = Object.keys(tot.byRate).sort((a,b) => b - a);
+  const riepilogoHtml = aliquote.length ? `
+    <div class="inv-riepilogo-iva">
+      <div class="eyebrow">Riepilogo IVA</div>
+      <table>
+        <thead><tr><th>Aliquota</th><th>Imponibile</th><th>Imposta</th></tr></thead>
+        <tbody>
+          ${aliquote.map(a => `
+            <tr>
+              <td>${a}%</td>
+              <td>${formatMoney(tot.byRate[a].imponibile)}</td>
+              <td>${formatMoney(tot.byRate[a].imposta)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  ` : '';
+
+  const mostraIban = modalitaPagamento === 'Bonifico bancario';
+
+  els.preview.innerHTML = `
+    <div class="inv-header">
+      <div class="inv-azienda">
+        <h2>${escapeHtml(AZIENDA.ragioneSociale)}</h2>
+        <div class="meta">
+          ${escapeHtml(AZIENDA.indirizzo)}, ${escapeHtml(AZIENDA.cap)} ${escapeHtml(AZIENDA.citta)} (${escapeHtml(AZIENDA.provincia)})<br>
+          ${AZIENDA.telefono ? escapeHtml(AZIENDA.telefono) + ' · ' : ''}${escapeHtml(AZIENDA.email)}
+          <div class="fiscal">P.IVA ${escapeHtml(AZIENDA.piva)} · C.F. ${escapeHtml(AZIENDA.codiceFiscale)}</div>
+          ${AZIENDA.altro ? `<div class="fiscal">${escapeHtml(AZIENDA.altro)}</div>` : ''}
+        </div>
+      </div>
+      <div class="inv-doc">
+        <div class="eyebrow">Fattura</div>
+        <div class="numero">N. ${escapeHtml(numeroFattura)}</div>
+        <div class="date-line">Data emissione: <b>${dataFattura || '—'}</b></div>
+        ${dataScadenza ? `<div class="date-line">Scadenza: <b>${dataScadenza}</b></div>` : ''}
+      </div>
+    </div>
+
+    <div class="divider-rule"></div>
+
+    <div class="inv-client">
+      <div class="eyebrow">Spett.le</div>
+      ${clienteHtml}
+    </div>
+
+    <table class="inv-items">
+      <thead>
+        <tr>
+          <th>Descrizione</th>
+          <th class="num">Qtà</th>
+          <th class="num">Prezzo unit.</th>
+          <th class="num">Sconto</th>
+          <th class="num">IVA</th>
+          <th class="num">Importo</th>
+        </tr>
+      </thead>
+      <tbody>${righeHtml}</tbody>
+    </table>
+
+    ${riepilogoHtml}
+
+    <div class="inv-summary">
+      <table>
+        <tr><td class="label">Imponibile</td><td>${formatMoney(tot.imponibileTotale)}</td></tr>
+        <tr><td class="label">IVA</td><td>${formatMoney(tot.ivaTotale)}</td></tr>
+        ${tot.bollo ? `<tr><td class="label">Marca da bollo</td><td>${formatMoney(tot.bollo)}</td></tr>` : ''}
+        <tr class="tot"><td class="label">Totale</td><td>${formatMoney(tot.totaleDocumento)}</td></tr>
+      </table>
+    </div>
+
+    <div class="inv-footer-grid">
+      <div class="block">
+        <div class="eyebrow">Pagamento</div>
+        <div class="row">Modalità: <b>${escapeHtml(modalitaPagamento)}</b></div>
+        ${condizioniPagamento ? `<div class="row">Condizioni: <b>${escapeHtml(condizioniPagamento)}</b></div>` : ''}
+        ${mostraIban ? `<div class="row">IBAN: <span class="mono">${escapeHtml(AZIENDA.iban)}</span></div>` : ''}
+        ${mostraIban && AZIENDA.banca ? `<div class="row">Banca: ${escapeHtml(AZIENDA.banca)}</div>` : ''}
+      </div>
+      <div class="block">
+        <div class="eyebrow">Riferimenti</div>
+        ${AZIENDA.pec ? `<div class="row">PEC: <span class="mono">${escapeHtml(AZIENDA.pec)}</span></div>` : ''}
+        ${AZIENDA.sdi ? `<div class="row">Cod. SDI: <span class="mono">${escapeHtml(AZIENDA.sdi)}</span></div>` : ''}
+      </div>
+    </div>
+
+    ${note ? `<div class="inv-note">${escapeHtml(note)}</div>` : ''}
+
+    <div class="inv-bottom-foot">
+      <span>Documento generato il ${new Date().toLocaleDateString('it-IT')}</span>
+      <span>${escapeHtml(AZIENDA.ragioneSociale)}</span>
+    </div>
+  `;
+}
+
+/* ---------------- Numerazione fatture ---------------- */
+const STORAGE_KEY_NUMERAZIONE = 'generatoreFatture_numerazione_v1';
+
+function leggiNumerazione(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY_NUMERAZIONE);
+    if(!raw) return { ultimo: 0, usati: [] };
+    const parsed = JSON.parse(raw);
+    return {
+      ultimo: Number(parsed.ultimo) || 0,
+      usati: Array.isArray(parsed.usati) ? parsed.usati.map(Number) : []
+    };
+  } catch(e){
+    return { ultimo: 0, usati: [] };
+  }
+}
+
+function salvaNumerazione(dati){
+  try{ localStorage.setItem(STORAGE_KEY_NUMERAZIONE, JSON.stringify(dati)); }
+  catch(e){ console.warn('Impossibile salvare la numerazione fatture:', e); }
+}
+
+function prossimoNumeroDisponibile(){
+  return leggiNumerazione().ultimo + 1;
+}
+
+function numeroGiaUsato(numero){
+  return leggiNumerazione().usati.includes(numero);
+}
+
+function registraNumeroUsato(numero){
+  const dati = leggiNumerazione();
+  if(!dati.usati.includes(numero)) dati.usati.push(numero);
+  if(numero > dati.ultimo) dati.ultimo = numero;
+  salvaNumerazione(dati);
+}
+
+function validaNumeroFattura(){
+  const raw = valore('numeroFattura');
+  const numero = parseInt(raw, 10);
+  if(!raw || isNaN(numero) || numero < 1){
+    return { valid:false, numero:null, msg:'Inserisci un numero di fattura valido (intero positivo).' };
+  }
+  if(numeroGiaUsato(numero)){
+    return { valid:false, numero, msg:`La fattura numero ${numero} è già stata creata. Il prossimo numero disponibile è ${prossimoNumeroDisponibile()}.` };
+  }
+  return { valid:true, numero, msg:'' };
+}
+
+function aggiornaHintNumero(){
+  const hint = document.getElementById('numeroHint');
+  if(!valore('numeroFattura')){
+    hint.textContent = `Prossimo numero disponibile: ${prossimoNumeroDisponibile()}`;
+    hint.classList.remove('error');
+    return;
+  }
+  const risultato = validaNumeroFattura();
+  if(risultato.valid){
+    hint.textContent = 'Numero disponibile.';
+    hint.classList.remove('error');
+  } else {
+    hint.textContent = risultato.msg;
+    hint.classList.add('error');
+  }
+}
+
+/* ---------------- Validazione ---------------- */
+function mostraErrore(msg){
+  els.formError.textContent = msg;
+  els.formError.classList.add('show');
+  els.formError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  window.clearTimeout(mostraErrore._t);
+  mostraErrore._t = window.setTimeout(() => els.formError.classList.remove('show'), 6000);
+}
+
+function validaForm(){
+  const nomeCliente = valore('nomeCliente');
+  if(!nomeCliente){
+    mostraErrore('Inserisci almeno il nome/ragione sociale del cliente.');
+    return false;
+  }
+  const righe = leggiRighe().filter(r => r.desc || r.qty || r.price);
+  if(righe.length === 0 || righe.every(r => !r.desc)){
+    mostraErrore('Aggiungi almeno una voce con descrizione tra gli articoli/servizi.');
+    return false;
+  }
+  const numeroCheck = validaNumeroFattura();
+  if(!numeroCheck.valid){
+    mostraErrore(numeroCheck.msg);
+    return false;
+  }
+  els.formError.classList.remove('show');
+  return true;
+}
+
+function eseguiControlliPreEmissione(){
+  if(!validaForm()) return null;
+  return validaNumeroFattura().numero;
+}
+
+/* ---------------- Generazione PDF ---------------- */
+async function generaPDF(){
+  const numero = eseguiControlliPreEmissione();
+  if(numero === null) return;
+
+  const testoOriginale = els.btnPdf.innerHTML;
+  els.btnPdf.disabled = true;
+  els.btnPdf.textContent = 'Generazione in corso…';
+
+  try{
+    if(document.fonts && document.fonts.ready){ await document.fonts.ready; }
+
+    const canvas = await html2canvas(els.preview, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff'
+    });
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const imgData = canvas.toDataURL('image/png');
+    const pdfWidth = 210;
+    const pageHeight = 297;
+    const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+    let heightLeft = imgHeight;
+    let position = 0;
+
+    pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+    heightLeft -= pageHeight;
+
+    while(heightLeft > 0){
+      position = heightLeft - imgHeight;
+      pdf.addPage();
+      pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+      heightLeft -= pageHeight;
+    }
+
+    const numeroSafe = (valore('numeroFattura') || 'fattura').replace(/[\/\\:*?"<>|]/g, '-');
+    const clienteSafe = (valore('nomeCliente') || 'cliente').replace(/[\/\\:*?"<>|]/g, '-');
+    pdf.save(`Fattura_${numeroSafe}_${clienteSafe}.pdf`);
+
+    registraNumeroUsato(numero);
+    document.getElementById('numeroFattura').value = prossimoNumeroDisponibile();
+    aggiornaTutto();
+
+  } catch(err){
+    console.error(err);
+    mostraErrore('Si è verificato un errore nella generazione del PDF. Riprova.');
+  } finally {
+    els.btnPdf.disabled = false;
+    els.btnPdf.innerHTML = testoOriginale;
+  }
+}
+
+/* ---------------- Generazione XML / SDI ---------------- */
+function getModalitaPagamentoXML(modalita) {
+  const map = {
+    'Bonifico bancario': 'MP05',
+    'Contanti': 'MP01',
+    'Assegno': 'MP02',
+    'Carta di credito/debito': 'MP08',
+    'Altro': 'MP99'
+  };
+  return map[modalita] || 'MP99';
+}
+
+function validaCodiceDestinatario(codice) {
+  return /^[A-Za-z0-9]{7}$/.test(codice);
+}
+
+async function generaXML() {
+  const numero = eseguiControlliPreEmissione();
+  if (numero === null) return;
+
+  const codiceDestinatario = valore('codiceDestinatario').toUpperCase();
+  const pivaCliente = valore('pivaCliente');
+  const cfCliente = valore('cfCliente');
+  const tipoCliente = document.getElementById('tipoCliente').value;
+
+  if (!codiceDestinatario && !valore('pecCliente')) {
+    mostraErrore('Inserisci il Codice Destinatario (7 caratteri) o la PEC del cliente per generare l\'XML.');
+    return;
+  }
+
+  if (tipoCliente === 'privato' && !codiceDestinatario) {
+     mostraErrore('Per privati è necessario un Codice Destinatario (es. "0000000" se riceve via PEC).');
+     return;
+  }
+
+  const dataEm = valore('dataFattura').replace(/-/g, '');
+  const dataScad = valore('dataScadenza').replace(/-/g, '');
+
+  const righe = leggiRighe().filter(r => r.desc || r.qty || r.price);
+  const tot = calcolaTotali(righe, document.getElementById('applicaBollo').checked);
+  
+  let xmlString = `<?xml version="1.0" encoding="UTF-8"?>
+<p:FatturaElettronica versione="1.2.1" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <FatturaElettronicaHeader>
+    <DatiTrasmissione>
+      <IdTrasmittente>
+        <IdPaese>IT</IdPaese>
+        <IdCodice>${escapeXml(AZIENDA.piva)}</IdCodice>
+      </IdTrasmittente>
+      <ProgressivoInvio>${String(numero).padStart(5, '0')}</ProgressivoInvio>
+      <FormatoTrasmissione>FPR12</FormatoTrasmissione>
+      <CodiceDestinatario>${codiceDestinatario || '0000000'}</CodiceDestinatario>
+    </DatiTrasmissione>
+    <CedentePrestatore>
+      <DatiAnagrafici>
+        <IdFiscaleIVA>
+          <IdPaese>IT</IdPaese>
+          <IdCodice>${escapeXml(AZIENDA.piva)}</IdCodice>
+        </IdFiscaleIVA>
+        <Anagrafica>
+          <Denominazione>${escapeXml(AZIENDA.ragioneSociale)}</Denominazione>
+        </Anagrafica>
+        <RegimeFiscale>RF01</RegimeFiscale>
+      </DatiAnagrafici>
+      <Sede>
+        <Indirizzo>${escapeXml(AZIENDA.indirizzo)}</Indirizzo>
+        <CAP>${AZIENDA.cap || '00000'}</CAP>
+        <Comune>${AZIENDA.citta || 'Verona'}</Comune>
+        <Provincia>${AZIENDA.provincia || 'VR'}</Provincia>
+        <Nazione>IT</Nazione>
+      </Sede>
+      ${AZIENDA.email ? `<Contatti><Email>${escapeXml(AZIENDA.email)}</Email></Contatti>` : ''}
+    </CedentePrestatore>
+    <CessionarioCommittente>
+      <DatiAnagrafici>
+        ${pivaCliente ? `
+        <IdFiscaleIVA>
+          <IdPaese>IT</IdPaese>
+          <IdCodice>${escapeXml(pivaCliente)}</IdCodice>
+        </IdFiscaleIVA>` : 
+        (cfCliente ? `<CodiceFiscale>${escapeXml(cfCliente)}</CodiceFiscale>` : '')}
+        <Anagrafica>
+          ${pivaCliente ? `<Denominazione>${escapeXml(valore('nomeCliente'))}</Denominazione>` : `<Nome>${escapeXml(valore('nomeCliente').split(' ')[0] || '')}</Nome><Cognome>${escapeXml(valore('nomeCliente').split(' ').slice(1).join(' ') || '')}</Cognome>`}
+        </Anagrafica>
+      </DatiAnagrafici>
+      <Sede>
+        <Indirizzo>${escapeXml(valore('indirizzoCliente'))}</Indirizzo>
+        <CAP>${escapeXml(valore('capCliente')) || '00000'}</CAP>
+        <Comune>${escapeXml(valore('cittaCliente')) || 'N/A'}</Comune>
+        <Provincia>${escapeXml(valore('provinciaCliente')) || 'XX'}</Provincia>
+        <Nazione>IT</Nazione>
+      </Sede>
+    </CessionarioCommittente>
+  </FatturaElettronicaHeader>
+  <FatturaElettronicaBody>
+    <DatiGenerali>
+      <DatiGeneraliDocumento>
+        <TipoDocumento>TD01</TipoDocumento>
+        <Divisa>EUR</Divisa>
+        <Data>${dataEm}</Data>
+        <Numero>${numero}</Numero>
+        <Causale>${escapeXml(valore('condizioniPagamento') || 'Prestazione professionale')}</Causale>
+      </DatiGeneraliDocumento>
+      <DatiPagamento>
+        <CondizioniPagamento>TP02</CondizioniPagamento>
+        <DettaglioPagamento>
+          <ModalitaPagamento>${getModalitaPagamentoXML(valore('modalitaPagamento'))}</ModalitaPagamento>
+          ${dataScad ? `<DataScadenzaPagamento>${dataScad}</DataScadenzaPagamento>` : ''}
+          <ImportoPagamento>${tot.totaleDocumento.toFixed(2)}</ImportoPagamento>
+          ${valore('modalitaPagamento') === 'Bonifico bancario' ? `<IBAN>${escapeXml(AZIENDA.iban.replace(/\s/g, ''))}</IBAN>` : ''}
+        </DettaglioPagamento>
+      </DatiPagamento>
+    </DatiGenerali>
+    <DatiBeniServizi>
+      ${righe.map(r => {
+        const { netto } = calcolaImportoRiga(r);
+        return `
+      <DettaglioLinee>
+        <NumeroLinea>1</NumeroLinea>
+        <Descrizione>${escapeXml(r.desc)}</Descrizione>
+        <Quantita>${r.qty}</Quantita>
+        <PrezzoUnitario>${r.price.toFixed(2)}</PrezzoUnitario>
+        <PrezzoTotale>${netto.toFixed(2)}</PrezzoTotale>
+        <AliquotaIVA>${r.vat}</AliquotaIVA>
+      </DettaglioLinee>`;
+      }).join('')}
+      <DatiRiepilogo>
+        <AliquotaIVA>${Object.keys(tot.byRate)[0] || 22}</AliquotaIVA>
+        <ImponibileImporto>${tot.imponibileTotale.toFixed(2)}</ImponibileImporto>
+        <Imposta>${tot.ivaTotale.toFixed(2)}</Imposta>
+      </DatiRiepilogo>
+    </DatiBeniServizi>
+    ${tot.bollo ? `<DatiBollo><BolloVirtuale>SI</BolloVirtuale><ImportoBollo>${tot.bollo.toFixed(2)}</ImportoBollo></DatiBollo>` : ''}
+  </FatturaElettronicaBody>
+</p:FatturaElettronica>`;
+
+  const blob = new Blob([xmlString], { type: 'application/xml' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Fattura_${numero}.xml`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  registraNumeroUsato(numero);
+  document.getElementById('numeroFattura').value = prossimoNumeroDisponibile();
+  aggiornaTutto();
+  mostraErrore('XML generato correttamente. Potrai inviarlo tramite PEC o tramite il canale SDI del tuo gestionale.');
+}
+
+/* ---------------- Reset ---------------- */
+function resetForm(){
+  if(!window.confirm('Svuotare tutti i campi del modulo?')) return;
+  els.form.reset();
+  els.itemsBody.innerHTML = '';
+  aggiungiRiga();
+  impostaDefault();
+  aggiornaTutto();
+}
+
+/* ---------------- Init ---------------- */
+function impostaDefault(){
+  const oggi = new Date().toISOString().slice(0,10);
+  document.getElementById('dataFattura').value = oggi;
+  document.getElementById('numeroFattura').value = prossimoNumeroDisponibile();
+}
+
+els.btnPdf.addEventListener('click', generaPDF);
+els.btnXml.addEventListener('click', generaXML);
+els.btnStampa.addEventListener('click', () => {
+  const numero = eseguiControlliPreEmissione();
+  if(numero === null) return;
+  registraNumeroUsato(numero);
+  window.print();
+  document.getElementById('numeroFattura').value = prossimoNumeroDisponibile();
+  aggiornaTutto();
+});
+els.btnReset.addEventListener('click', resetForm);
+document.getElementById('resetNumerazioneBtn').addEventListener('click', () => {
+  if(!window.confirm('Azzerare la numerazione delle fatture? I numeri già usati non verranno più ricordati e si potrà ripartire da 1. Questa azione non può essere annullata.')) return;
+  try{ localStorage.removeItem(STORAGE_KEY_NUMERAZIONE); } catch(e){}
+  document.getElementById('numeroFattura').value = prossimoNumeroDisponibile();
+  aggiornaTutto();
+});
+
+impostaDefault();
+aggiungiRiga();
+aggiornaTutto();
+</script>
+<!-- "Questo software ti genera la bozza e il file XML. Il file XML va poi aperto e firmato tramite un software di intermediazione (es. Aruba, InfoCert, o il canale SDI del tuo commercialista)." -->
+</body>
+</html>
+
+
