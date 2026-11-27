@@ -664,11 +664,16 @@ a:hover { color: var(--accent-hover); }
     padding: 16px;
     border-bottom: 1px solid var(--border);
     box-shadow: var(--shadow);
-    transform: translateY(-120%);
+    transform: translateY(-100vh);
     transition: transform var(--transition);
     gap: 4px;
+    z-index: 1000;
+    pointer-events: none;
   }
-  .nav-links.open { transform: translateY(0); }
+  .nav-links.open {
+    transform: translateY(0);
+    pointer-events: auto;
+  }
   .hero { padding: calc(var(--header-h) + 40px) 0 60px; }
   .section { padding: 60px 0; }
   .lightbox-nav { display: none; }
