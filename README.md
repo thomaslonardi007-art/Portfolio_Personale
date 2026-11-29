@@ -10,8 +10,6 @@ Il_mio_sito_presentativo/
 ├── about.html              # Chi sono
 ├── portfolio.html          # Portfolio progetti
 ├── contact.html            # Contatti
-├── genera-fatture.html     # App: Generatore di Fatture
-├── calendario.html         # App: Calendario Interattivo
 ├── style.css               # Stili
 ├── main.js                 # Interattività
 ├── CV_Thomas.pdf           # CV scaricabile
@@ -19,6 +17,8 @@ Il_mio_sito_presentativo/
 ├── FotoPersonaleQuadrata.jpg, FotoPersonaleRettangolare.jpg
 └── README.md
 ```
+
+I progetti "Generatore di Fatture" e "Calendario Interattivo" sono tenuti privati (fuori dal sito pubblicato) per proteggere le idee. Sono disponibili su richiesta contattando Thomas.
 
 ## Come personalizzare
 
@@ -32,12 +32,11 @@ Le immagini sono nella cartella principale. Sostituisci i file per personalizzar
 ### CV
 Il CV (PDF) è `CV_Thomas.pdf` nella cartella principale ed è scaricabile dal sito. Sostituiscilo con il tuo per aggiornarlo.
 
-### App e progetti interattivi
-- `genera-fatture.html` - Generatore di Fatture (generazione, stampa, XML SDI)
-- `calendario.html` - Calendario Interattivo per Famiglie
+### Progetti privati (su richiesta)
+I progetti "Generatore di Fatture" e "Calendario Interattivo" sono mantenuti privati per proteggere le idee. Per una demo o maggiori informazioni, contatta Thomas.
 
 ### GitHub
-Per aggiungere il link GitHub al Generatore di Fatture, inserisci l'URL nel campo `data-github` della card corrispondente in `portfolio.html`.
+Per aggiungere il link GitHub al Generatore di Fatture (quando sarà pubblico), inserisci l'URL nel campo `data-github` della card corrispondente in `portfolio.html`.
 
 ### Colori e stile
 Le variabili CSS sono definite in `:root` dentro `style.css`. Cambia i valori di `--primary`, `--accent`, ecc. per personalizzare la palette.

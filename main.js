@@ -110,6 +110,9 @@ function openModal(data) {
     if (data.github) {
       html += `<a href="${data.github}" target="_blank" rel="noopener" class="btn btn-dark" style="margin-top:8px;">GitHub</a>`;
     }
+    if (!data.link && !data.github) {
+      html += `<p style="margin-top:12px; font-size:0.9rem; color:var(--text-muted);">Progetto privato. <a href="contact.html" style="font-weight:600;">Contattami</a> per una demo o maggiori informazioni.</p>`;
+    }
     linkEl.innerHTML = html;
   }
   backdrop.classList.add('open');
